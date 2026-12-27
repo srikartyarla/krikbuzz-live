@@ -24,11 +24,13 @@ function parseCookies(req) {
 function setRefreshCookie(res, token, ttlDays = 7) {
   const isProd = process.env.NODE_ENV === 'production';
   const maxAgeSec = ttlDays * 24 * 60 * 60;
+  // Cross-site HTTPS cookies (e.g. Vercel frontend -> Render backend) require SameSite=None; Secure
+  const sameSite = isProd ? 'SameSite=None' : 'SameSite=Lax';
   const parts = [
     `${REFRESH_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'HttpOnly',
     'Path=/api/auth',
-    'SameSite=Lax',
+    sameSite,
     `Max-Age=${maxAgeSec}`
   ];
   if (isProd) {
@@ -39,11 +41,12 @@ function setRefreshCookie(res, token, ttlDays = 7) {
 
 function clearRefreshCookie(res) {
   const isProd = process.env.NODE_ENV === 'production';
+  const sameSite = isProd ? 'SameSite=None' : 'SameSite=Lax';
   const parts = [
     `${REFRESH_COOKIE_NAME}=`,
     'HttpOnly',
     'Path=/api/auth',
-    'SameSite=Lax',
+    sameSite,
     'Max-Age=0'
   ];
   if (isProd) {

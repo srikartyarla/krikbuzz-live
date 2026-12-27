@@ -1,3 +1,5 @@
+import { buildWsUrl } from '../utils/apiUrls';
+
 export function createMatchSocket({ matchId, getSinceSeq, onMessage, onStatusChange }) {
   let ws = null;
   let reconnectTimer = null;
@@ -11,9 +13,7 @@ export function createMatchSocket({ matchId, getSinceSeq, onMessage, onStatusCha
       reconnectTimer = null;
     }
 
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const since = Math.max(0, Number(getSinceSeq()) || 0);
-    const url = `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(matchId)}&since=${since}`;
+    const url = buildWsUrl(matchId, getSinceSeq());
 
     onStatusChange(attempt > 0 ? 'reconnecting' : 'connecting');
     ws = new WebSocket(url);

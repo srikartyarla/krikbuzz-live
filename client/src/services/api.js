@@ -1,3 +1,5 @@
+import { buildApiUrl } from '../utils/apiUrls';
+
 let accessToken = null;
 let refreshPromise = null;
 let onUnauthorizedHandler = null;
@@ -33,7 +35,7 @@ export function notifyLogoutAcrossTabs() {
 }
 
 async function performRefreshFetch() {
-  const res = await fetch('/api/auth/refresh', {
+  const res = await fetch(buildApiUrl('/api/auth/refresh'), {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' }
@@ -84,7 +86,7 @@ export async function apiRequest(path, options = {}, retryOn401 = true) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  const res = await fetch(path, {
+  const res = await fetch(buildApiUrl(path), {
     ...options,
     credentials: 'include',
     headers

@@ -21,6 +21,7 @@ const matchProcessor = require('./services/matchProcessor.service');
 const predictionService = require('./services/prediction.service');
 const overSummaryService = require('./services/overSummary.service');
 const aiService = require('./services/ai.service');
+const { setRefreshCookie } = require('./utils/cookies');
 const { isOriginAllowed } = require('./config/cors');
 const { resetChatRateLimits } = require('./routes/chat.routes');
 const { resetAuthRateLimits } = require('./routes/auth.routes');
@@ -594,14 +595,36 @@ async function runAllTests() {
         const prevCors = process.env.CORS_ORIGIN;
         try {
           process.env.NODE_ENV = 'production';
-          process.env.CORS_ORIGIN = 'https://app.krikbuzz.example';
+          process.env.CORS_ORIGIN = 'https://app.krikbuzz.example/';
           assert.strictEqual(isOriginAllowed('https://app.krikbuzz.example', 'api.example'), true);
           assert.strictEqual(isOriginAllowed('https://evil.example', 'app.krikbuzz.example'), false);
           assert.strictEqual(isOriginAllowed('https://app.krikbuzz.example', 'app.krikbuzz.example'), true);
+
+          // Cross-site production refresh cookie must use SameSite=None; Secure
+          let prodCookie = '';
+          setRefreshCookie({ setHeader: (_k, v) => { prodCookie = v; } }, 'tok123', 7);
+          assert(prodCookie.includes('SameSite=None') && prodCookie.includes('Secure') && prodCookie.includes('HttpOnly'));
         } finally {
           process.env.NODE_ENV = prevEnv;
           process.env.CORS_ORIGIN = prevCors;
         }
+
+        // Verify VITE_API_BASE_URL production vs local dev proxy URL builders
+        const apiUrlsHref = pathToFileURL(path.join(__dirname, '../client/src/utils/apiUrls.js')).href;
+        const { buildApiUrl, buildWsUrl } = await import(apiUrlsHref);
+        assert.strictEqual(buildApiUrl('/api/matches', '', false), '/api/matches');
+        assert.strictEqual(
+          buildWsUrl('demo', 12, '', false, { protocol: 'http:', host: 'localhost:5173' }),
+          'ws://localhost:5173/ws?matchId=demo&since=12'
+        );
+        assert.strictEqual(
+          buildApiUrl('/api/matches', 'https://krikbuzz-live-hkkb.onrender.com/', true),
+          'https://krikbuzz-live-hkkb.onrender.com/api/matches'
+        );
+        assert.strictEqual(
+          buildWsUrl('demo', 12, 'https://krikbuzz-live-hkkb.onrender.com/', true),
+          'wss://krikbuzz-live-hkkb.onrender.com/ws?matchId=demo&since=12'
+        );
 
         // Verify corrupt JSON throws rather than silently returning []
         const usersPath = path.join(testDataDir, 'users.json');

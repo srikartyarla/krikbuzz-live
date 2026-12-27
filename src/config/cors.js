@@ -3,7 +3,7 @@ function getAllowedOrigins() {
   if (!rawOrigin || !rawOrigin.trim()) return [];
   return rawOrigin
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter((s) => s && s !== '*');
 }
 
