@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Krikbuzz Live</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #f8fafc; padding: 24px; color: #0f172a; margin: 0; }
+    .card { background: #ffffff; padding: 24px; border-radius: 10px; max-width: 480px; margin: 48px auto; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); text-align: center; }
+    h1 { color: #1e3a8a; margin-top: 0; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Krikbuzz Live</h1>
+    <p>Redirecting to match centre...</p>
+  </main>
+  <script>
+    const token = localStorage.getItem('krikbuzz_token');
+    window.location.replace(token ? '/match.html' : '/login.html');
+  </script>
+</body>
+</html>

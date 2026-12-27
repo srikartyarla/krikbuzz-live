@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Krikbuzz Live - Login / Sign Up</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .auth-card {
+      background: var(--card);
+      padding: 28px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .brand-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    h1 {
+      text-align: center;
+      color: var(--primary);
+      font-size: 1.5rem;
+      margin: 0 0 6px 0;
+    }
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0 0 20px 0;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field.hidden {
+      display: none;
+    }
+    label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    input {
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      width: 100%;
+    }
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      margin-top: 4px;
+      padding: 12px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .btn-link {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 8px;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .btn-link:hover {
+      text-decoration: underline;
+    }
+    .error-msg {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.875rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .error-msg.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-card">
+    <div class="brand">
+      <span class="brand-badge">LIVE</span>
+    </div>
+    <h1 id="authTitle">Krikbuzz Live — Login</h1>
+    <p class="subtitle" id="authSubtitle">Sign in to follow live balls, predict overs, and chat.</p>
+
+    <div id="errorMsg" class="error-msg" role="alert" aria-live="polite"></div>
+
+    <form id="authForm" novalidate>
+      <div class="field hidden" id="nameField">
+        <label for="authName">Full Name</label>
+        <input type="text" id="authName" name="name" autocomplete="name" placeholder="Enter your name" maxlength="80">
+      </div>
+
+      <div class="field">
+        <label for="authEmail">Email Address</label>
+        <input type="email" id="authEmail" name="email" autocomplete="email" placeholder="you@example.com" required>
+      </div>
+
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input type="password" id="authPassword" name="password" autocomplete="current-password" placeholder="Minimum 6 characters" minlength="6" required>
+      </div>
+
+      <button type="submit" id="authSubmitBtn" class="btn-primary">Login</button>
+    </form>
+
+    <button type="button" class="btn-link" id="authSwitchBtn">Need an account? Sign up</button>
+  </main>
+
+  <script>
+    const existingToken = localStorage.getItem('krikbuzz_token');
+    if (existingToken) {
+      window.location.replace('/match.html');
+    }
+
+    let isSignup = false;
+    const authForm = document.getElementById('authForm');
+    const authTitle = document.getElementById('authTitle');
+    const authSubtitle = document.getElementById('authSubtitle');
+    const nameField = document.getElementById('nameField');
+    const authName = document.getElementById('authName');
+    const authEmail = document.getElementById('authEmail');
+    const authPassword = document.getElementById('authPassword');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const authSwitchBtn = document.getElementById('authSwitchBtn');
+    const errorEl = document.getElementById('errorMsg');
+
+    function showError(msg) {
+      if (!msg) {
+        errorEl.textContent = '';
+        errorEl.classList.remove('visible');
+      } else {
+        errorEl.textContent = msg;
+        errorEl.classList.add('visible');
+      }
+    }
+
+    authSwitchBtn.addEventListener('click', () => {
+      isSignup = !isSignup;
+      authTitle.textContent = isSignup ? 'Krikbuzz Live — Sign Up' : 'Krikbuzz Live — Login';
+      authSubtitle.textContent = isSignup
+        ? 'Create a fan account to join the live match centre.'
+        : 'Sign in to follow live balls, predict overs, and chat.';
+      nameField.classList.toggle('hidden', !isSignup);
+      authName.required = isSignup;
+      authPassword.autocomplete = isSignup ? 'new-password' : 'current-password';
+      authSubmitBtn.textContent = isSignup ? 'Sign Up' : 'Login';
+      authSwitchBtn.textContent = isSignup
+        ? 'Already have an account? Login'
+        : 'Need an account? Sign up';
+      showError('');
+    });
+
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showError('');
+
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+      const name = authName.value.trim();
+
+      if (!email || !password) {
+        showError('Please enter your email and password.');
+        return;
+      }
+      if (isSignup && !name) {
+        showError('Please enter your full name.');
+        return;
+      }
+      if (password.length < 6) {
+        showError('Password must be at least 6 characters.');
+        return;
+      }
+
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = isSignup ? 'Creating account...' : 'Logging in...';
+
+      const endpoint = isSignup ? '/api/auth/signup' : '/api/auth/login';
+      const payload = isSignup ? { email, password, name } : { email, password };
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.token) {
+          localStorage.setItem('krikbuzz_token', data.token);
+          localStorage.setItem('krikbuzz_user', JSON.stringify(data.user));
+          window.location.href = '/match.html';
+          return;
+        }
+        showError(data.error || 'Authentication failed. Please check your details.');
+      } catch (err) {
+        showError('Unable to reach server. Please check your connection and try again.');
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = isSignup ? 'Sign Up' : 'Login';
+      }
+    });
+  </script>
+</body>
+</html>

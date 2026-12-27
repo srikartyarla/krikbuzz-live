@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Krikbuzz Live — Match Centre</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #1e3a8a;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    a, button, input, select { font-family: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .ws-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .ws-pill.live { background: #dcfce7; color: #166534; }
+    .ws-pill.offline { background: #fee2e2; color: #991b1b; }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .user-badge {
+      font-size: 0.85rem;
+      color: #dbeafe;
+    }
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-light:hover { background: rgba(255,255,255,0.26); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-secondary:hover:not(:disabled) { background: #cbd5e1; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .admin-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+    }
+    .admin-bar.visible { display: flex; }
+    .admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .scoreboard-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .match-title { font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--primary); }
+    .status-chip {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+    .score-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 14px;
+      margin: 8px 0;
+    }
+    .score-runs {
+      font-size: 2.1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .score-overs { font-size: 1.1rem; color: var(--muted); font-weight: 600; }
+    .score-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.9rem;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+    .players-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      font-size: 0.9rem;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .recent-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .ball-dot {
+      min-width: 28px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .ball-dot.four { background: #dbeafe; color: #1d4ed8; }
+    .ball-dot.six { background: #fef3c7; color: #92400e; }
+    .ball-dot.wicket { background: #fee2e2; color: #b91c1c; }
+    .ball-dot.wide { background: #f3e8ff; color: #6b21a8; }
+
+    /* Mobile tab switcher */
+    .mobile-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .tab-btn {
+      flex: 1 0 auto;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    @media (min-width: 900px) {
+      .mobile-tabs { display: none; }
+      .grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        align-items: start;
+      }
+      .panel { display: block; }
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .banner {
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .banner.visible { display: block; }
+    .banner.error { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .banner.success { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
+    .banner.info { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+
+    .scroll-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 10px;
+      font-size: 0.9rem;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+    }
+
+    .ball-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .ball-over {
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--primary);
+      min-width: 44px;
+    }
+    .ball-body { flex: 1; font-size: 0.9rem; }
+    .ball-meta { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .ai-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #334155;
+      margin-left: 6px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+      margin-bottom: 10px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 110px;
+    }
+    .form-group label { font-size: 0.8rem; font-weight: 600; color: #475569; }
+    input[type="text"], input[type="number"], select {
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+
+    .bucket-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .bucket-btn {
+      flex: 1;
+      padding: 9px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 7px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bucket-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+
+    .chat-msg {
+      padding: 8px 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .chat-author { font-weight: 700; color: var(--primary); margin-right: 6px; }
+    .chat-time { font-size: 0.75rem; color: var(--muted); }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .chip-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .chip-btn:hover { background: #e2e8f0; }
+
+    .ask-answer {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.92rem;
+      margin-top: 8px;
+    }
+    .muted-note { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="brand-title">Krikbuzz Live</h1>
+      <span id="wsStatus" class="ws-pill" aria-live="polite">Connecting...</span>
+    </div>
+    <div class="topbar-right">
+      <select id="matchSelect" aria-label="Select match" style="width:auto; background:#fff; color:#0f172a; padding:6px 10px; font-size:0.85rem;"></select>
+      <span id="userBadge" class="user-badge"></span>
+      <button type="button" id="logoutBtn" class="btn btn-light">Logout</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Admin Controls (only visible to admin role) -->
+    <section id="adminBar" class="card admin-bar" aria-label="Admin Simulator Controls">
+      <div>
+        <strong>Admin Simulator Controls</strong>
+        <span id="adminStatus" class="muted-note" style="margin-left:8px;"></span>
+      </div>
+      <div class="admin-actions">
+        <button type="button" id="simStartBtn" class="btn btn-primary">Start Simulator</button>
+        <button type="button" id="simStopBtn" class="btn btn-secondary">Stop Simulator</button>
+        <button type="button" id="simBallBtn" class="btn btn-secondary">Simulate Next Ball</button>
+      </div>
+    </section>
+
+    <!-- Scoreboard -->
+    <section class="card" aria-label="Live Scoreboard" aria-live="polite">
+      <div id="matchErrorBanner" class="banner error" role="alert"></div>
+      <div class="scoreboard-header">
+        <div>
+          <h2 id="matchTitle" class="match-title">Loading match...</h2>
+          <div id="matchSubtitle" class="muted-note">Fetching latest match state...</div>
+        </div>
+        <span id="matchStatusBadge" class="status-chip">LIVE</span>
+      </div>
+
+      <div class="score-main">
+        <span id="scoreRuns" class="score-runs">--/--</span>
+        <span id="scoreOvers" class="score-overs">(--.- ov)</span>
+      </div>
+
+      <div class="score-meta">
+        <span>Run Rate: <strong id="scoreRR">0.00</strong></span>
+        <span>Extras: <strong id="scoreExtras">0</strong></span>
+        <span id="targetWrap" style="display:none;">Target: <strong id="scoreTarget">-</strong></span>
+      </div>
+
+      <div class="players-row">
+        <span>Striker: <strong id="strikerName">-</strong></span>
+        <span>Non-striker: <strong id="nonStrikerName">-</strong></span>
+        <span>Bowler: <strong id="bowlerName">-</strong></span>
+      </div>
+
+      <div class="recent-strip" aria-label="Recent deliveries">
+        <span class="muted-note" style="margin:0 4px 0 0;">Recent:</span>
+        <div id="recentStrip" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      </div>
+    </section>
+
+    <!-- Mobile Navigation Tabs -->
+    <nav class="mobile-tabs" role="tablist" aria-label="Match Centre Sections">
+      <button type="button" class="tab-btn" role="tab" aria-selected="true" data-panel="panel-commentary">Commentary</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-panel="panel-predictions">Predict &amp; Rank</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-panel="panel-chat">Fan Chat</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-panel="panel-ask">Ask Match</button>
+    </nav>
+
+    <div class="grid">
+      <!-- Left Column: Commentary + Ask Match -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <section id="panel-commentary" class="card panel active" aria-label="Ball-by-Ball Commentary">
+          <div class="panel-title">
+            <span>Ball-by-Ball Commentary</span>
+            <button type="button" id="refreshBallsBtn" class="btn btn-secondary" style="padding:5px 10px; font-size:0.8rem;">Sync</button>
+          </div>
+          <div id="ballsBanner" class="banner error" role="alert"></div>
+          <div id="commentaryList" class="scroll-list">
+            <div class="empty-state">Loading deliveries...</div>
+          </div>
+        </section>
+
+        <section id="panel-ask" class="card panel" aria-label="Ask Match AI">
+          <div class="panel-title">
+            <span>Ask Match (Grounded AI)</span>
+          </div>
+          <p class="muted-note" style="margin-top:0;">Answers strictly from stored match score and ball data.</p>
+          <div class="chips" aria-label="Suggested questions">
+            <button type="button" class="chip-btn" data-q="What is the score?">Score?</button>
+            <button type="button" class="chip-btn" data-q="Who is batting?">Who is batting?</button>
+            <button type="button" class="chip-btn" data-q="Who is the top scorer?">Top scorer?</button>
+            <button type="button" class="chip-btn" data-q="How many wickets have fallen?">Wickets?</button>
+          </div>
+          <form id="askForm" class="form-row">
+            <div class="form-group">
+              <label for="askInput" class="sr-only" style="position:absolute;left:-9999px;">Ask a match question</label>
+              <input type="text" id="askInput" placeholder="Ask about score, batters, wickets, overs..." maxlength="500" required>
+            </div>
+            <button type="submit" id="askBtn" class="btn btn-primary">Ask</button>
+          </form>
+          <div id="askBanner" class="banner error" role="alert"></div>
+          <div id="askResult" class="ask-answer" style="display:none;"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: Predictions + Leaderboard + Fan Chat -->
+      <div style="display:flex; flex-direction:column; gap:16px;">
+        <section id="panel-predictions" class="card panel" aria-label="Over Predictions and Leaderboard">
+          <div class="panel-title">
+            <span>Over Runs Prediction</span>
+          </div>
+          <p class="muted-note" style="margin-top:0;">
+            Predict runs in an upcoming over. Exact = <strong>10 pts</strong>, Adjacent = <strong>3 pts</strong>. Locks once the over begins.
+          </p>
+          <div id="predBanner" class="banner" role="alert"></div>
+
+          <form id="predForm">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="predOverInput">Target Over (1–20)</label>
+                <input type="number" id="predOverInput" min="1" max="20" value="1" required>
+              </div>
+              <div class="form-group">
+                <label>Innings</label>
+                <input type="text" id="predInningsDisplay" value="1" readonly aria-label="Current innings">
+              </div>
+            </div>
+
+            <div class="bucket-group" role="group" aria-label="Run Bucket Selection">
+              <button type="button" class="bucket-btn" data-bucket="0-5" aria-pressed="true">0–5 Runs</button>
+              <button type="button" class="bucket-btn" data-bucket="6-10" aria-pressed="false">6–10 Runs</button>
+              <button type="button" class="bucket-btn" data-bucket="11+" aria-pressed="false">11+ Runs</button>
+            </div>
+
+            <button type="submit" id="predSubmitBtn" class="btn btn-primary" style="width:100%;">Submit Prediction</button>
+          </form>
+
+          <h3 style="font-size:0.92rem; margin:16px 0 8px;">My Predictions</h3>
+          <div id="myPredictionsList" class="scroll-list" style="max-height:140px;">
+            <div class="empty-state">No predictions submitted yet.</div>
+          </div>
+
+          <div class="panel-title" style="margin-top:16px;">
+            <span>Leaderboard</span>
+            <button type="button" id="refreshLeaderboardBtn" class="btn btn-secondary" style="padding:4px 10px; font-size:0.78rem;">Refresh</button>
+          </div>
+          <div id="leaderboardWrap">
+            <div class="empty-state">Loading leaderboard...</div>
+          </div>
+        </section>
+
+        <section id="panel-chat" class="card panel" aria-label="Fan Chat">
+          <div class="panel-title">
+            <span>Live Fan Chat</span>
+            <span class="muted-note" style="margin:0;">Max 5 msgs / 10s</span>
+          </div>
+          <div id="chatBanner" class="banner error" role="alert"></div>
+          <div id="chatList" class="scroll-list" style="max-height:240px; margin-bottom:10px;">
+            <div class="empty-state">Loading chat...</div>
+          </div>
+          <form id="chatForm" class="form-row" style="margin-bottom:0;">
+            <div class="form-group">
+              <label for="chatInput" style="position:absolute;left:-9999px;">Chat message</label>
+              <input type="text" id="chatInput" placeholder="Cheer for your team..." maxlength="500" required>
+            </div>
+            <button type="submit" id="chatSendBtn" class="btn btn-primary">Send</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('krikbuzz_token');
+    if (!token) {
+      window.location.replace('/login.html');
+    }
+
+    let currentUser = null;
+    try {
+      currentUser = JSON.parse(localStorage.getItem('krikbuzz_user') || 'null');
+    } catch (_) {}
+
+    let currentMatchId = 'demo';
+    let currentMatch = null;
+    let lastSeq = 0;
+    const seenBallSeqs = new Set();
+    const seenChatIds = new Set();
+    let selectedBucket = '0-5';
+    let ws = null;
+    let reconnectTimer = null;
+    let reconnectAttempt = 0;
+    let isIntentionalClose = false;
+
+    const wsStatusEl = document.getElementById('wsStatus');
+    const userBadgeEl = document.getElementById('userBadge');
+    const matchSelectEl = document.getElementById('matchSelect');
+    const adminBarEl = document.getElementById('adminBar');
+    const commentaryListEl = document.getElementById('commentaryList');
+    const recentStripEl = document.getElementById('recentStrip');
+    const chatListEl = document.getElementById('chatList');
+    const leaderboardWrapEl = document.getElementById('leaderboardWrap');
+    const myPredictionsListEl = document.getElementById('myPredictionsList');
+
+    if (currentUser) {
+      userBadgeEl.textContent = `${currentUser.name} (${currentUser.role})`;
+      if (currentUser.role === 'admin') {
+        adminBarEl.classList.add('visible');
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      isIntentionalClose = true;
+      if (ws) ws.close();
+      localStorage.removeItem('krikbuzz_token');
+      localStorage.removeItem('krikbuzz_user');
+      window.location.href = '/login.html';
+    });
+
+    // Mobile tab switching
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.panel');
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.setAttribute('aria-selected', 'false'));
+        panels.forEach(p => p.classList.remove('active'));
+        btn.setAttribute('aria-selected', 'true');
+        const target = document.getElementById(btn.dataset.panel);
+        if (target) target.classList.add('active');
+      });
+    });
+
+    function showBanner(elId, message, type = 'error') {
+      const el = document.getElementById(elId);
+      if (!message) {
+        el.textContent = '';
+        el.className = 'banner';
+        return;
+      }
+      el.textContent = message;
+      el.className = `banner visible ${type}`;
+    }
+
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          ...(options.headers || {})
+        }
+      });
+      if (res.status === 401) {
+        localStorage.removeItem('krikbuzz_token');
+        localStorage.removeItem('krikbuzz_user');
+        window.location.replace('/login.html');
+        throw new Error('Session expired');
+      }
+      const data = await res.json().catch(() => ({}));
+      return { res, data };
+    }
+
+    function updateScoreboard(match) {
+      if (!match) return;
+      currentMatch = match;
+      document.getElementById('matchTitle').textContent = match.title || 'Live Match';
+      document.getElementById('matchSubtitle').textContent =
+        `Innings ${match.currentInnings || 1} — ${match.battingTeam || match.team1} batting vs ${match.bowlingTeam || match.team2}`;
+      document.getElementById('matchStatusBadge').textContent = (match.status || 'live').toUpperCase();
+      document.getElementById('scoreRuns').textContent = `${match.runs ?? 0}/${match.wickets ?? 0}`;
+      document.getElementById('scoreOvers').textContent = `(${match.overs || '0.0'} ov)`;
+      document.getElementById('scoreRR').textContent = match.runRate || '0.00';
+      document.getElementById('scoreExtras').textContent = String(match.extras ?? 0);
+      document.getElementById('strikerName').textContent = match.striker || '-';
+      document.getElementById('nonStrikerName').textContent = match.nonStriker || '-';
+      document.getElementById('bowlerName').textContent = match.bowler || '-';
+
+      const targetWrap = document.getElementById('targetWrap');
+      if (match.target) {
+        targetWrap.style.display = 'inline';
+        document.getElementById('scoreTarget').textContent = String(match.target);
+      } else {
+        targetWrap.style.display = 'none';
+      }
+
+      document.getElementById('predInningsDisplay').value = String(match.currentInnings || 1);
+      const completedOvers = Math.floor((match.legalBalls || 0) / 6);
+      const suggestedOver = Math.min(20, completedOvers + 2);
+      const predOverInput = document.getElementById('predOverInput');
+      if (Number(predOverInput.value) <= completedOvers) {
+        predOverInput.value = String(suggestedOver);
+      }
+    }
+
+    function badgeLabelForBall(ball) {
+      if (ball.isWicket) return { text: 'W', cls: 'wicket' };
+      if (ball.isWide) return { text: 'WD', cls: 'wide' };
+      if (ball.runs === 4) return { text: '4', cls: 'four' };
+      if (ball.runs === 6) return { text: '6', cls: 'six' };
+      return { text: String(ball.runs ?? 0), cls: '' };
+    }
+
+    function renderBallsList(balls) {
+      if (!balls || balls.length === 0) {
+        commentaryListEl.innerHTML = '<div class="empty-state">Waiting for first delivery...</div>';
+        recentStripEl.innerHTML = '<span class="muted-note" style="margin:0;">None yet</span>';
+        return;
+      }
+
+      recentStripEl.innerHTML = '';
+      balls.slice(-6).forEach((b) => {
+        const badge = badgeLabelForBall(b);
+        const chip = document.createElement('span');
+        chip.className = `ball-dot ${badge.cls}`;
+        chip.textContent = badge.text;
+        recentStripEl.appendChild(chip);
+      });
+
+      commentaryListEl.innerHTML = '';
+      const newestFirst = balls.slice().reverse();
+      for (const b of newestFirst) {
+        commentaryListEl.appendChild(createBallElement(b));
+      }
+    }
+
+    function createBallElement(b) {
+      const item = document.createElement('article');
+      item.className = 'ball-item';
+      item.dataset.seq = String(b.seq);
+
+      const badge = badgeLabelForBall(b);
+      const dot = document.createElement('span');
+      dot.className = `ball-dot ${badge.cls}`;
+      dot.textContent = badge.text;
+
+      const overEl = document.createElement('div');
+      overEl.className = 'ball-over';
+      overEl.textContent = b.over || '0.0';
+
+      const body = document.createElement('div');
+      body.className = 'ball-body';
+
+      const comm = document.createElement('div');
+      comm.className = 'ball-commentary-text';
+      comm.textContent = b.commentary || b.description || '';
+
+      const meta = document.createElement('div');
+      meta.className = 'ball-meta';
+      meta.textContent = `Seq #${b.seq} · ${b.batsman} vs ${b.bowler}`;
+
+      const tag = document.createElement('span');
+      tag.className = 'ai-tag';
+      tag.textContent = (b.commentarySource && b.commentarySource.startsWith('llm')) ? 'AI' : 'Auto';
+      meta.appendChild(tag);
+
+      body.appendChild(comm);
+      body.appendChild(meta);
+      item.appendChild(overEl);
+      item.appendChild(dot);
+      item.appendChild(body);
+      return item;
+    }
+
+    const storedBalls = [];
+
+    function appendBall(ball) {
+      if (!ball || typeof ball.seq !== 'number' || seenBallSeqs.has(ball.seq)) return;
+      seenBallSeqs.add(ball.seq);
+      if (ball.seq > lastSeq) lastSeq = ball.seq;
+      storedBalls.push(ball);
+      storedBalls.sort((a, b) => a.seq - b.seq);
+      if (storedBalls.length > 100) storedBalls.shift();
+      renderBallsList(storedBalls);
+
+      if (ball.match) {
+        updateScoreboard(ball.match);
+      } else if (ball.scoreboard && currentMatch) {
+        updateScoreboard({ ...currentMatch, ...ball.scoreboard });
+      }
+    }
+
+    function appendChat(msg) {
+      if (!msg || !msg.id || seenChatIds.has(msg.id)) return;
+      seenChatIds.add(msg.id);
+
+      const empty = chatListEl.querySelector('.empty-state');
+      if (empty) chatListEl.innerHTML = '';
+
+      const row = document.createElement('div');
+      row.className = 'chat-msg';
+
+      const author = document.createElement('span');
+      author.className = 'chat-author';
+      author.textContent = msg.userName || 'Fan';
+
+      const text = document.createElement('span');
+      text.textContent = msg.text || '';
+
+      const time = document.createElement('div');
+      time.className = 'chat-time';
+      time.textContent = msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString() : '';
+
+      row.appendChild(author);
+      row.appendChild(text);
+      row.appendChild(time);
+      chatListEl.appendChild(row);
+      chatListEl.scrollTop = chatListEl.scrollHeight;
+    }
+
+    async function loadMatchData() {
+      showBanner('matchErrorBanner', '');
+      showBanner('ballsBanner', '');
+      try {
+        const { res, data } = await apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/balls?since=0`);
+        if (!res.ok) {
+          showBanner('ballsBanner', data.error || 'Failed to load match balls.');
+          return;
+        }
+        if (data.match) updateScoreboard(data.match);
+        storedBalls.length = 0;
+        seenBallSeqs.clear();
+        lastSeq = 0;
+        for (const b of data.balls || []) {
+          seenBallSeqs.add(b.seq);
+          if (b.seq > lastSeq) lastSeq = b.seq;
+          storedBalls.push(b);
+        }
+        renderBallsList(storedBalls);
+      } catch (err) {
+        showBanner('ballsBanner', 'Network error while loading match feed.');
+      }
+    }
+
+    async function loadChat() {
+      try {
+        const { res, data } = await apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/chat`);
+        if (!res.ok) return;
+        chatListEl.innerHTML = '';
+        seenChatIds.clear();
+        const messages = data.messages || [];
+        if (messages.length === 0) {
+          chatListEl.innerHTML = '<div class="empty-state">No fan messages yet. Say hello!</div>';
+          return;
+        }
+        messages.forEach(appendChat);
+      } catch (_) {}
+    }
+
+    async function loadPredictionsAndLeaderboard() {
+      try {
+        const [predRes, lbRes] = await Promise.all([
+          apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/predictions`),
+          apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/leaderboard`)
+        ]);
+
+        if (predRes.res.ok) {
+          const preds = predRes.data.predictions || [];
+          if (preds.length === 0) {
+            myPredictionsListEl.innerHTML = '<div class="empty-state">No predictions submitted yet.</div>';
+          } else {
+            myPredictionsListEl.innerHTML = '';
+            preds.slice().reverse().forEach((p) => {
+              const div = document.createElement('div');
+              div.className = 'chat-msg';
+              const statusText = p.scored
+                ? `Scored: ${p.points} pts (Actual: ${p.actualRuns} runs, ${p.actualBucket})`
+                : 'Pending over completion';
+              div.textContent = `Inn ${p.innings} Over ${p.over}: [${p.bucket}] — ${statusText}`;
+              myPredictionsListEl.appendChild(div);
+            });
+          }
+        }
+
+        if (lbRes.res.ok) {
+          const lb = lbRes.data.leaderboard || [];
+          if (lb.length === 0) {
+            leaderboardWrapEl.innerHTML = '<div class="empty-state">No predictions on leaderboard yet.</div>';
+          } else {
+            const table = document.createElement('table');
+            table.innerHTML = '<thead><tr><th>#</th><th>Fan</th><th>Pts</th><th>Picks</th></tr></thead>';
+            const tbody = document.createElement('tbody');
+            lb.forEach((row, idx) => {
+              const tr = document.createElement('tr');
+              const c1 = document.createElement('td'); c1.textContent = String(idx + 1);
+              const c2 = document.createElement('td'); c2.textContent = row.userName || 'Fan';
+              const c3 = document.createElement('td'); c3.textContent = String(row.points || 0);
+              const c4 = document.createElement('td'); c4.textContent = String(row.predictionsCount || 0);
+              tr.append(c1, c2, c3, c4);
+              tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            leaderboardWrapEl.innerHTML = '';
+            leaderboardWrapEl.appendChild(table);
+          }
+        }
+      } catch (_) {}
+    }
+
+    function connectWebSocket() {
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        ws.close();
+      }
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${protocol}//${window.location.host}/ws?matchId=${encodeURIComponent(currentMatchId)}&since=${lastSeq}`;
+      wsStatusEl.textContent = reconnectAttempt > 0 ? 'Reconnecting...' : 'Connecting...';
+      wsStatusEl.className = 'ws-pill';
+
+      ws = new WebSocket(url);
+
+      ws.addEventListener('open', () => {
+        reconnectAttempt = 0;
+        wsStatusEl.textContent = 'Live';
+        wsStatusEl.className = 'ws-pill live';
+      });
+
+      ws.addEventListener('message', (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.type === 'ball') {
+            appendBall(msg);
+          } else if (msg.type === 'chat') {
+            appendChat(msg);
+          } else if (msg.type === 'leaderboard_update') {
+            loadPredictionsAndLeaderboard();
+          } else if (msg.type === 'commentary_update') {
+            const target = storedBalls.find(b => b.seq === msg.seq);
+            if (target) {
+              target.commentary = msg.commentary;
+              target.commentarySource = msg.commentarySource;
+              renderBallsList(storedBalls);
+            }
+          }
+        } catch (_) {}
+      });
+
+      ws.addEventListener('close', () => {
+        if (isIntentionalClose) return;
+        wsStatusEl.textContent = 'Disconnected · Reconnecting';
+        wsStatusEl.className = 'ws-pill offline';
+        reconnectAttempt += 1;
+        const delay = Math.min(10000, 1000 * Math.pow(2, Math.min(reconnectAttempt - 1, 3)));
+        reconnectTimer = setTimeout(connectWebSocket, delay);
+      });
+    }
+
+    // Bucket selector
+    document.querySelectorAll('.bucket-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedBucket = btn.dataset.bucket;
+        document.querySelectorAll('.bucket-btn').forEach(b => {
+          b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+        });
+      });
+    });
+
+    // Prediction submission
+    document.getElementById('predForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showBanner('predBanner', '');
+      const submitBtn = document.getElementById('predSubmitBtn');
+      const over = Number(document.getElementById('predOverInput').value);
+      const innings = currentMatch ? currentMatch.currentInnings : 1;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+      try {
+        const { res, data } = await apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/predictions`, {
+          method: 'POST',
+          body: JSON.stringify({ innings, over, bucket: selectedBucket })
+        });
+        if (res.ok) {
+          showBanner('predBanner', `Prediction saved for Over ${over} (${selectedBucket}).`, 'success');
+          loadPredictionsAndLeaderboard();
+        } else {
+          showBanner('predBanner', data.error || 'Could not submit prediction.', 'error');
+        }
+      } catch (err) {
+        showBanner('predBanner', 'Network error while submitting prediction.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Prediction';
+      }
+    });
+
+    // Chat submission
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showBanner('chatBanner', '');
+      const input = document.getElementById('chatInput');
+      const btn = document.getElementById('chatSendBtn');
+      const text = input.value.trim();
+      if (!text) return;
+
+      btn.disabled = true;
+      try {
+        const { res, data } = await apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/chat`, {
+          method: 'POST',
+          body: JSON.stringify({ text })
+        });
+        if (res.ok) {
+          input.value = '';
+          if (data.chat) appendChat(data.chat);
+        } else {
+          showBanner('chatBanner', data.error || 'Message could not be sent.', 'error');
+        }
+      } catch (_) {
+        showBanner('chatBanner', 'Network error sending chat.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Ask Match submission
+    async function submitAsk(question) {
+      showBanner('askBanner', '');
+      const askBtn = document.getElementById('askBtn');
+      const resultEl = document.getElementById('askResult');
+      askBtn.disabled = true;
+      askBtn.textContent = 'Asking...';
+      resultEl.style.display = 'block';
+      resultEl.textContent = 'Checking stored match data...';
+
+      try {
+        const { res, data } = await apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/ask`, {
+          method: 'POST',
+          body: JSON.stringify({ question })
+        });
+        if (res.ok) {
+          resultEl.innerHTML = '';
+          const ansP = document.createElement('div');
+          ansP.textContent = data.answer || '';
+          const metaP = document.createElement('div');
+          metaP.className = 'muted-note';
+          metaP.textContent = data.source === 'llm'
+            ? `Source: AI (${data.provider})`
+            : `Source: Grounded fallback${data.note ? ' — ' + data.note : ''}`;
+          resultEl.append(ansP, metaP);
+        } else {
+          resultEl.style.display = 'none';
+          showBanner('askBanner', data.error || 'Failed to get answer.', 'error');
+        }
+      } catch (_) {
+        resultEl.style.display = 'none';
+        showBanner('askBanner', 'Network error contacting Ask Match.', 'error');
+      } finally {
+        askBtn.disabled = false;
+        askBtn.textContent = 'Ask';
+      }
+    }
+
+    document.getElementById('askForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('askInput').value.trim();
+      if (q) submitAsk(q);
+    });
+
+    document.querySelectorAll('.chip-btn').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const q = chip.dataset.q;
+        document.getElementById('askInput').value = q;
+        submitAsk(q);
+      });
+    });
+
+    document.getElementById('refreshBallsBtn').addEventListener('click', loadMatchData);
+    document.getElementById('refreshLeaderboardBtn').addEventListener('click', loadPredictionsAndLeaderboard);
+
+    // Admin actions
+    async function triggerSim(action) {
+      const statusEl = document.getElementById('adminStatus');
+      statusEl.textContent = 'Sending...';
+      try {
+        const { res, data } = await apiFetch(`/api/matches/${encodeURIComponent(currentMatchId)}/simulate`, {
+          method: 'POST',
+          body: JSON.stringify({ action })
+        });
+        statusEl.textContent = res.ok ? (data.message || 'Done') : (data.error || 'Failed');
+      } catch (_) {
+        statusEl.textContent = 'Request failed';
+      }
+    }
+    document.getElementById('simStartBtn').addEventListener('click', () => triggerSim('start'));
+    document.getElementById('simStopBtn').addEventListener('click', () => triggerSim('stop'));
+    document.getElementById('simBallBtn').addEventListener('click', () => triggerSim('ball'));
+
+    matchSelectEl.addEventListener('change', async () => {
+      currentMatchId = matchSelectEl.value || 'demo';
+      await Promise.all([loadMatchData(), loadChat(), loadPredictionsAndLeaderboard()]);
+      connectWebSocket();
+    });
+
+    async function init() {
+      try {
+        const { res, data } = await apiFetch('/api/matches');
+        if (!res.ok || !data.matches || data.matches.length === 0) {
+          showBanner('matchErrorBanner', 'No matches found on server.');
+          return;
+        }
+        matchSelectEl.innerHTML = '';
+        data.matches.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.title || m.id;
+          matchSelectEl.appendChild(opt);
+        });
+        const demoMatch = data.matches.find(m => m.id === 'demo') || data.matches[0];
+        currentMatchId = demoMatch.id;
+        matchSelectEl.value = currentMatchId;
+        updateScoreboard(demoMatch);
+
+        await Promise.all([loadMatchData(), loadChat(), loadPredictionsAndLeaderboard()]);
+        connectWebSocket();
+      } catch (err) {
+        showBanner('matchErrorBanner', 'Could not load matches from server.');
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
